@@ -2,106 +2,444 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f3ee">
+<meta name="description" content="관심 종목과 메모. 메모는 이 브라우저에만 저장됩니다.">
 <title>관심 종목 메모</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📈</text></svg>">
 <style>
-  body { font-family: sans-serif; max-width: 640px; margin: 0 auto; padding: 16px; background: #f6f8fa; }
-  h1 { font-size: 24px; }
-  form { display: grid; gap: 8px; background: #fff; padding: 12px; border-radius: 8px; }
-  input, textarea, button { font-size: 16px; padding: 8px; }
-  button { background: #2da44e; color: #fff; border: 0; border-radius: 6px; }
-  .memo { background: #fff; margin-top: 10px; padding: 12px; border-radius: 8px; }
-  .memo h3 { margin: 0 0 6px; }
-  .memo small { color: #666; }
-  .tag { display:inline-block; font-size:13px; padding:2px 8px; border-radius:10px; color:#fff; margin-left:6px; }
-  .보유 { background:#0969da; } .후보 { background:#bf8700; }
-  .del { background: #cf222e; float: right; padding: 4px 8px; }
+  :root {
+    --bg: #f6f3ee;
+    --ink: #1c1917;
+    --muted: #6f6860;
+    --line: rgba(28, 25, 23, 0.08);
+    --card: #fffcf8;
+    --shadow: 0 8px 24px rgba(28, 25, 23, 0.06);
+    --hold: #1d4ed8;
+    --hold-bg: #e8f0fe;
+    --watch: #b45309;
+    --watch-bg: #fff3e0;
+    --interest: #6d28d9;
+    --interest-bg: #f3e8ff;
+    --accent: #0f766e;
+    --accent-ink: #fff;
+    --danger: #b91c1c;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    background:
+      radial-gradient(1200px 400px at 10% -10%, #efe7d8 0%, transparent 60%),
+      var(--bg);
+    color: var(--ink);
+    line-height: 1.55;
+  }
+  .wrap {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 20px 16px calc(32px + env(safe-area-inset-bottom));
+  }
+  header.hero { padding: 8px 4px 18px; }
+  header.hero h1 {
+    margin: 0 0 8px;
+    font-size: 1.7rem;
+    letter-spacing: -0.03em;
+    line-height: 1.25;
+  }
+  header.hero p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+  .toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: rgba(246, 243, 238, 0.94);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    padding: 8px 0 12px;
+    margin: 0 -16px;
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .search {
+    width: 100%;
+    font-size: 16px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    border-radius: 12px;
+    padding: 12px 14px;
+    outline: none;
+  }
+  .search:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.15); }
+  .chips {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 10px 0 2px;
+    scrollbar-width: none;
+  }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: 0 0 auto;
+    border: 0;
+    background: #ebe6de;
+    color: var(--ink);
+    border-radius: 999px;
+    padding: 8px 14px;
+    font-size: 14px;
+    min-height: 36px;
+  }
+  .chip[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  section { margin-top: 22px; }
+  section h2 {
+    margin: 0 4px 10px;
+    font-size: 1.05rem;
+    letter-spacing: -0.02em;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  section h2 span {
+    color: var(--muted);
+    font-weight: 500;
+    font-size: 0.85rem;
+  }
+  .list { display: grid; gap: 10px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 14px 14px 12px;
+    box-shadow: var(--shadow);
+  }
+  .card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .card h3 {
+    margin: 0;
+    font-size: 1.08rem;
+    letter-spacing: -0.02em;
+    line-height: 1.3;
+  }
+  .meta {
+    margin: 4px 0 0;
+    color: var(--muted);
+    font-size: 0.84rem;
+  }
+  .note { margin: 10px 0 0; font-size: 0.95rem; }
+  .tag {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .보유 { background: var(--hold-bg); color: var(--hold); }
+  .후보 { background: var(--watch-bg); color: var(--watch); }
+  .관심 { background: var(--interest-bg); color: var(--interest); }
+  .mine {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--line);
+  }
+  .mine p { margin: 0 0 8px; white-space: pre-wrap; }
+  .mine textarea, form textarea, form input {
+    width: 100%;
+    font: inherit;
+    font-size: 16px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 10px 12px;
+    background: #fff;
+    resize: vertical;
+  }
+  .row-actions { display: flex; gap: 8px; margin-top: 8px; }
+  button {
+    font: inherit;
+    font-size: 14px;
+    border: 0;
+    border-radius: 10px;
+    padding: 10px 12px;
+    min-height: 40px;
+    background: #ebe6de;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  button.primary { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  button.danger { background: #fde8e8; color: var(--danger); }
+  form.card { display: grid; gap: 8px; }
+  .empty { color: var(--muted); text-align: center; padding: 24px 8px; }
+  footer {
+    margin-top: 28px;
+    color: var(--muted);
+    font-size: 0.82rem;
+    text-align: center;
+  }
 </style>
 </head>
 <body>
-  <h1>📈 관심 종목 메모</h1>
-  <form id="form">
-    <input id="name" placeholder="종목 이름 (예: 삼성전자)" required>
-    <textarea id="note" placeholder="왜 관심 있는지 메모" rows="3"></textarea>
-    <button>추가</button>
-  </form>
-  <h2>내 종목 (노션 투자 아카이브 기준)</h2>
-  <div id="fixed"></div>
-  <h2>추가 메모</h2>
-  <div id="list"></div>
-<script>
-  // 메모는 이 브라우저 안(localStorage)에만 저장됩니다. 인터넷에 올라가지 않아요.
-  const KEY = "stock-memos";
-  const load = () => JSON.parse(localStorage.getItem(KEY) || "[]");
-  const save = (memos) => localStorage.setItem(KEY, JSON.stringify(memos));
+  <div class="wrap">
+    <header class="hero">
+      <h1>📈 관심 종목 메모</h1>
+      <p>노션 투자 아카이브와 맞춰 둔 목록입니다. 내가 적은 메모는 이 브라우저에만 저장되고, 수량·금액은 올리지 않습니다.</p>
+    </header>
 
-  function render() {
+    <div class="toolbar">
+      <input class="search" id="q" type="search" placeholder="종목이나 티커 검색" autocomplete="off">
+      <div class="chips" role="toolbar" aria-label="필터">
+        <button type="button" class="chip" data-filter="type" data-value="all" aria-pressed="true">전체</button>
+        <button type="button" class="chip" data-filter="type" data-value="보유" aria-pressed="false">보유</button>
+        <button type="button" class="chip" data-filter="type" data-value="후보" aria-pressed="false">후보</button>
+        <button type="button" class="chip" data-filter="type" data-value="관심" aria-pressed="false">관심</button>
+        <button type="button" class="chip" data-filter="kind" data-value="주식" aria-pressed="false">주식</button>
+        <button type="button" class="chip" data-filter="kind" data-value="ETF" aria-pressed="false">ETF</button>
+      </div>
+    </div>
+
+    <div id="boards"></div>
+
+    <section>
+      <h2>직접 추가한 메모</h2>
+      <form class="card" id="form">
+        <input id="name" placeholder="종목 이름" required>
+        <textarea id="note" placeholder="왜 관심 있는지 메모" rows="3"></textarea>
+        <button class="primary" type="submit">추가</button>
+      </form>
+      <div class="list" id="list" style="margin-top:10px"></div>
+    </section>
+
+    <footer>목록 기준일 2026-11-22 · 메모는 이 기기에만 남습니다</footer>
+  </div>
+
+<script>
+  const KEY_CUSTOM = "stock-memos";
+  const KEY_ATTACHED = "stock-memos-by-name";
+
+  const STOCKS = [
+    { name: "알파벳 C", ticker: "GOOG", type: "보유", kind: "주식", market: "미국", note: "클라우드·TPU와 검색 AI가 장기 성장 논리. 대규모 투자가 실적으로 이어지는지 확인 필요." },
+    { name: "테슬라", ticker: "TSLA", type: "보유", kind: "주식", market: "미국", note: "단기 실적은 정체지만 로보택시·FSD 확대와 옵티머스 생산 시작으로 자율주행·로보틱스 논리가 실행 단계." },
+    { name: "스페이스X", ticker: "SPCX", type: "보유", kind: "주식", market: "미국", note: "스타링크의 높은 이익률과 AI 부문 성장이 성장 축. 설비투자가 매우 커서 현금창출력도 함께 봐야 함." },
+    { name: "코카콜라", ticker: "KO", type: "보유", kind: "주식", market: "미국", note: "글로벌 음료 브랜드." },
+    { name: "SK하이닉스", ticker: "000660", type: "보유", kind: "주식", market: "국내", note: "메모리 반도체." },
+    { name: "FOCUS 스페이스X밸류체인", ticker: "0255D0", type: "보유", kind: "ETF", market: "국내", note: "스페이스X 밸류체인 관련 ETF." },
+    { name: "RISE 테슬라고정테크100", ticker: "0047P0", type: "보유", kind: "ETF", market: "국내", note: "테슬라 비중이 고정된 테크 ETF." },
+    { name: "ACE 구글밸류체인액티브", ticker: "483340", type: "보유", kind: "ETF", market: "국내", note: "구글 밸류체인 관련 액티브 ETF." },
+    { name: "KODEX 미국S&P500", ticker: "379800", type: "보유", kind: "ETF", market: "국내", note: "미국 S&P500을 추종하는 ETF." },
+    { name: "TIGER 테슬라채권혼합Fn", ticker: "447770", type: "보유", kind: "ETF", market: "국내", note: "테슬라와 채권을 섞은 ETF." },
+    { name: "ACE 엔비디아채권혼합", ticker: "448540", type: "보유", kind: "ETF", market: "국내", note: "엔비디아와 채권을 섞은 ETF." },
+    { name: "ACE 미국배당퀄리티채권혼합", ticker: "0049K0", type: "보유", kind: "ETF", market: "국내", note: "미국 배당 품질 주식과 채권을 섞은 ETF." },
+    { name: "ACE 테슬라밸류체인액티브", ticker: "457480", type: "보유", kind: "ETF", market: "국내", note: "테슬라 밸류체인 관련 액티브 ETF." },
+    { name: "RISE 엔비디아고정테크100", ticker: "0093B0", type: "보유", kind: "ETF", market: "국내", note: "엔비디아 비중이 고정된 테크 ETF." },
+    { name: "1Q 미국배당TOP30", ticker: "0004G0", type: "보유", kind: "ETF", market: "국내", note: "미국 배당 상위 종목을 담는 ETF." },
+    { name: "ACE 마이크로소프트밸류체인액티브", ticker: "483330", type: "보유", kind: "ETF", market: "국내", note: "마이크로소프트 밸류체인 관련 액티브 ETF." },
+    { name: "KODEX 테슬라밸류체인FactSet", ticker: "459560", type: "보유", kind: "ETF", market: "국내", note: "테슬라 밸류체인 관련 ETF." },
+    { name: "TSMC", ticker: "TSM", type: "후보", kind: "주식", market: "대만", note: "첨단 공정 수요가 강하고 2나노 확대 중. AI·고성능 연산 파운드리 논리. 2나노 초기 이익률 희석은 체크." },
+    { name: "LVMH", ticker: "MC.PA", type: "관심", kind: "주식", market: "프랑스", note: "여러 메종을 둔 럭셔리 그룹." },
+    { name: "비자", ticker: "V", type: "관심", kind: "주식", market: "미국", note: "디지털 결제 네트워크." },
+    { name: "일라이 릴리", ticker: "LLY", type: "관심", kind: "주식", market: "미국", note: "헬스케어 제약 기업." },
+    { name: "코스트코", ticker: "COST", type: "관심", kind: "주식", market: "미국", note: "회원제 창고형 유통." }
+  ];
+
+  const loadCustom = () => JSON.parse(localStorage.getItem(KEY_CUSTOM) || "[]");
+  const saveCustom = (memos) => localStorage.setItem(KEY_CUSTOM, JSON.stringify(memos));
+  const loadAttached = () => JSON.parse(localStorage.getItem(KEY_ATTACHED) || "{}");
+  const saveAttached = (map) => localStorage.setItem(KEY_ATTACHED, JSON.stringify(map));
+
+  const state = { type: "all", kind: "all", q: "" };
+
+  document.querySelector(".chips").addEventListener("click", (e) => {
+    const btn = e.target.closest(".chip");
+    if (!btn) return;
+    const filter = btn.dataset.filter;
+    const value = btn.dataset.value;
+    if (filter === "type") {
+      state.type = value;
+      document.querySelectorAll('.chip[data-filter="type"]').forEach((el) => {
+        el.setAttribute("aria-pressed", String(el.dataset.value === value));
+      });
+    } else {
+      state.kind = state.kind === value ? "all" : value;
+      document.querySelectorAll('.chip[data-filter="kind"]').forEach((el) => {
+        el.setAttribute("aria-pressed", String(el.dataset.value === state.kind));
+      });
+    }
+    renderBoards();
+  });
+
+  document.getElementById("q").addEventListener("input", (e) => {
+    state.q = e.target.value.trim().toLowerCase();
+    renderBoards();
+  });
+
+  function matches(stock) {
+    if (state.type !== "all" && stock.type !== state.type) return false;
+    if (state.kind !== "all" && stock.kind !== state.kind) return false;
+    if (!state.q) return true;
+    return [stock.name, stock.ticker, stock.note, stock.market, stock.kind]
+      .join(" ").toLowerCase().includes(state.q);
+  }
+
+  function stockCard(stock) {
+    const attached = loadAttached()[stock.name] || "";
+    const card = document.createElement("article");
+    card.className = "card";
+    const top = document.createElement("div");
+    top.className = "card-top";
+    const left = document.createElement("div");
+    const h3 = document.createElement("h3");
+    h3.textContent = stock.name;
+    const meta = document.createElement("p");
+    meta.className = "meta";
+    meta.textContent = [stock.ticker, stock.market, stock.kind].filter(Boolean).join(" · ");
+    left.append(h3, meta);
+    const tag = document.createElement("span");
+    tag.className = "tag " + stock.type;
+    tag.textContent = stock.type;
+    top.append(left, tag);
+    const note = document.createElement("p");
+    note.className = "note";
+    note.textContent = stock.note;
+    const mine = document.createElement("div");
+    mine.className = "mine";
+    const preview = document.createElement("p");
+    if (attached) preview.textContent = attached;
+    else preview.style.display = "none";
+    const actions = document.createElement("div");
+    actions.className = "row-actions";
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.textContent = attached ? "내 메모 수정" : "내 메모 적기";
+    actions.append(toggle);
+    const editor = document.createElement("div");
+    editor.hidden = true;
+    const ta = document.createElement("textarea");
+    ta.rows = 3;
+    ta.value = attached;
+    ta.placeholder = "이 종목에 대한 메모. 이 브라우저에만 저장됩니다.";
+    const saveRow = document.createElement("div");
+    saveRow.className = "row-actions";
+    const saveBtn = document.createElement("button");
+    saveBtn.type = "button";
+    saveBtn.className = "primary";
+    saveBtn.textContent = "저장";
+    saveRow.append(saveBtn);
+    editor.append(ta, saveRow);
+    toggle.addEventListener("click", () => {
+      editor.hidden = !editor.hidden;
+      if (!editor.hidden) ta.focus();
+    });
+    saveBtn.addEventListener("click", () => {
+      const map = loadAttached();
+      const value = ta.value.trim();
+      if (value) map[stock.name] = value;
+      else delete map[stock.name];
+      saveAttached(map);
+      renderBoards();
+    });
+    mine.append(preview, actions, editor);
+    card.append(top, note, mine);
+    return card;
+  }
+
+  function renderBoards() {
+    const root = document.getElementById("boards");
+    root.innerHTML = "";
+    const filtered = STOCKS.filter(matches);
+    const groups = [
+      { title: "보유 주식", items: filtered.filter((s) => s.type === "보유" && s.kind === "주식") },
+      { title: "보유 ETF", items: filtered.filter((s) => s.type === "보유" && s.kind === "ETF") },
+      { title: "후보·관심", items: filtered.filter((s) => s.type !== "보유") }
+    ].filter((g) => g.items.length);
+    if (!groups.length) {
+      const empty = document.createElement("p");
+      empty.className = "empty";
+      empty.textContent = "해당하는 종목이 없습니다.";
+      root.append(empty);
+      return;
+    }
+    groups.forEach((group) => {
+      const sec = document.createElement("section");
+      const h2 = document.createElement("h2");
+      h2.append(document.createTextNode(group.title + " "));
+      const count = document.createElement("span");
+      count.textContent = group.items.length + "개";
+      h2.append(count);
+      const list = document.createElement("div");
+      list.className = "list";
+      group.items.forEach((s) => list.append(stockCard(s)));
+      sec.append(h2, list);
+      root.append(sec);
+    });
+  }
+
+  function renderCustom() {
     const list = document.getElementById("list");
     list.innerHTML = "";
-    load().forEach((m, i) => {
-      const div = document.createElement("div");
-      div.className = "memo";
-      div.innerHTML = `<button class="del" data-i="${i}">삭제</button>
-        <h3></h3><p></p><small>${m.date}</small>`;
-      div.querySelector("h3").textContent = m.name;
-      div.querySelector("p").textContent = m.note;
-      list.appendChild(div);
+    const memos = loadCustom();
+    if (!memos.length) {
+      const empty = document.createElement("p");
+      empty.className = "empty";
+      empty.textContent = "아직 직접 추가한 메모가 없습니다.";
+      list.append(empty);
+      return;
+    }
+    memos.forEach((m, i) => {
+      const div = document.createElement("article");
+      div.className = "card";
+      const top = document.createElement("div");
+      top.className = "card-top";
+      const h3 = document.createElement("h3");
+      h3.textContent = m.name;
+      top.append(h3);
+      const p = document.createElement("p");
+      p.className = "note";
+      p.textContent = m.note;
+      const small = document.createElement("p");
+      small.className = "meta";
+      small.textContent = m.date || "";
+      const actions = document.createElement("div");
+      actions.className = "row-actions";
+      const del = document.createElement("button");
+      del.type = "button";
+      del.className = "danger";
+      del.textContent = "삭제";
+      del.addEventListener("click", () => {
+        const next = loadCustom();
+        next.splice(i, 1);
+        saveCustom(next);
+        renderCustom();
+      });
+      actions.append(del);
+      div.append(top, p, small, actions);
+      list.append(div);
     });
   }
 
   document.getElementById("form").addEventListener("submit", (e) => {
     e.preventDefault();
-    const memos = load();
+    const memos = loadCustom();
     memos.unshift({
-      name: document.getElementById("name").value,
-      note: document.getElementById("note").value,
-      date: new Date().toLocaleDateString("ko-KR"),
+      name: document.getElementById("name").value.trim(),
+      note: document.getElementById("note").value.trim(),
+      date: new Date().toLocaleDateString("ko-KR")
     });
-    save(memos);
+    saveCustom(memos);
     e.target.reset();
-    render();
+    renderCustom();
   });
 
-  document.getElementById("list").addEventListener("click", (e) => {
-    if (!e.target.classList.contains("del")) return;
-    const memos = load();
-    memos.splice(Number(e.target.dataset.i), 1);
-    save(memos);
-    render();
-  });
-
-  // 노션 '투자 아카이브' ⑧ 실적 표(2026 3Q)를 바탕으로 넣은 고정 목록입니다.
-  const MY_STOCKS = [
-    { name: "알파벳", type: "보유", note: "클라우드·TPU와 검색 AI가 장기 성장 논리. 대규모 투자가 실적으로 이어지는지 확인 필요." },
-    { name: "테슬라", type: "보유", note: "단기 실적은 정체지만 로보택시·FSD 확대와 옵티머스 생산 시작으로 자율주행·로보틱스 논리가 실행 단계." },
-    { name: "스페이스X", type: "보유", note: "스타링크의 높은 이익률과 AI 부문 성장이 성장 축. 설비투자가 매우 커서 현금창출력도 함께 봐야 함." },
-    { name: "코카콜라", type: "보유", note: "해외주식 보유 종목." },
-    { name: "SK하이닉스", type: "보유", note: "국내주식 보유 종목." },
-    { name: "RISE 테슬라고정테크100", type: "보유", note: "연금저축 ETF." },
-    { name: "FOCUS 스페이스X밸류체인", type: "보유", note: "연금저축 ETF." },
-    { name: "ACE 구글밸류체인액티브", type: "보유", note: "연금저축 ETF." },
-    { name: "KODEX 미국S&P500", type: "보유", note: "연금저축 ETF." },
-    { name: "TSMC", type: "후보", note: "첨단 공정 수요가 강하고 2나노 확대 중. AI·고성능 연산 파운드리 논리. 2나노 초기 이익률 희석은 체크." },
-  ];
-  function renderFixed() {
-    const box = document.getElementById("fixed");
-    MY_STOCKS.forEach((m) => {
-      const div = document.createElement("div");
-      div.className = "memo";
-      div.innerHTML = `<h3></h3><p></p>`;
-      div.querySelector("h3").textContent = m.name;
-      const tag = document.createElement("span");
-      tag.className = "tag " + m.type;
-      tag.textContent = m.type;
-      div.querySelector("h3").appendChild(tag);
-      div.querySelector("p").textContent = m.note;
-      box.appendChild(div);
-    });
-  }
-
-  renderFixed();
-  render();
+  renderBoards();
+  renderCustom();
 </script>
 </body>
 </html>
