@@ -1,0 +1,43 @@
+(function () {
+  const root = document.getElementById("boards");
+  window.THEMES.forEach((theme) => {
+    const items = window.STOCKS.filter((s) => s.theme === theme.name);
+    if (!items.length) return;
+    const sec = document.createElement("section");
+    const h2 = document.createElement("h2");
+    h2.append(document.createTextNode(theme.name + " "));
+    const count = document.createElement("span");
+    count.textContent = items.length + "개";
+    h2.append(count);
+    const blurb = document.createElement("p");
+    blurb.className = "meta";
+    blurb.style.margin = "-4px 4px 10px";
+    blurb.textContent = theme.blurb;
+    const list = document.createElement("div");
+    list.className = "list";
+    items.forEach((s) => {
+      const card = document.createElement("article");
+      card.className = "card";
+      const top = document.createElement("div");
+      top.className = "card-top";
+      const left = document.createElement("div");
+      const h3 = document.createElement("h3");
+      h3.textContent = s.name;
+      const meta = document.createElement("p");
+      meta.className = "meta";
+      meta.textContent = [s.ticker, s.market, s.kind].filter(Boolean).join(" · ");
+      left.append(h3, meta);
+      const tag = document.createElement("span");
+      tag.className = "tag " + s.type;
+      tag.textContent = s.type;
+      top.append(left, tag);
+      const note = document.createElement("p");
+      note.className = "note";
+      note.textContent = s.note;
+      card.append(top, note);
+      list.append(card);
+    });
+    sec.append(h2, blurb, list);
+    root.append(sec);
+  });
+})();
