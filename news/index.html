@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f3ee">
+<meta name="description" content="중요 뉴스 아카이브. 날짜순으로 보고 회사·태그로 걸러 볼 수 있습니다.">
+<title>중요 뉴스 아카이브</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📰</text></svg>">
+<style>
+:root {
+  --bg: #f6f3ee;
+  --ink: #1c1917;
+  --muted: #6f6860;
+  --line: rgba(28, 25, 23, 0.08);
+  --card: #fffcf8;
+  --shadow: 0 8px 24px rgba(28, 25, 23, 0.06);
+  --accent: #0f766e;
+  --accent-ink: #fff;
+  --hi: #b91c1c;
+  --hi-bg: #fde8e8;
+  --mid: #b45309;
+  --mid-bg: #fff3e0;
+  --lo: #57534e;
+  --lo-bg: #ece8e3;
+  --radius: 16px;
+  --toolbar-bg: rgba(246, 243, 238, 0.94);
+}
+html[data-theme="dark"] {
+  --bg: #12151a;
+  --ink: #eeeae3;
+  --muted: #a39b91;
+  --line: rgba(238, 234, 227, 0.10);
+  --card: #1b2028;
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  --accent: #2dd4bf;
+  --accent-ink: #042f2e;
+  --hi: #fca5a5;
+  --hi-bg: #3a1d1d;
+  --mid: #fbbf24;
+  --mid-bg: #3a2c12;
+  --lo: #c4bdb4;
+  --lo-bg: #2a2e35;
+  --toolbar-bg: rgba(18, 21, 26, 0.92);
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  background: radial-gradient(1200px 400px at 10% -10%, #efe7d8 0%, transparent 60%), var(--bg);
+  color: var(--ink);
+  line-height: 1.55;
+}
+html[data-theme="dark"] body {
+  background: radial-gradient(1200px 400px at 10% -10%, #1c2430 0%, transparent 60%), var(--bg);
+}
+.wrap {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 20px 16px calc(28px + env(safe-area-inset-bottom));
+}
+.topbar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 4px 8px;
+}
+.crumb {
+  margin: 0 0 8px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.crumb a { color: var(--accent); text-decoration: none; }
+.crumb a:hover { text-decoration: underline; }
+h1 {
+  margin: 0;
+  font-size: 1.75rem;
+  letter-spacing: -0.03em;
+  line-height: 1.25;
+}
+.hero {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 8px 4px 20px;
+}
+.hero-count {
+  font-size: 2.35rem;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+.hero-count span {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--muted);
+  margin-left: 2px;
+}
+.hero-meta {
+  color: var(--muted);
+  font-size: 0.92rem;
+  text-align: right;
+}
+.icon-btn {
+  flex: 0 0 auto;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.filters {
+  background: var(--toolbar-bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 14px 10px;
+  margin-bottom: 18px;
+}
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.filter-label {
+  flex: 0 0 auto;
+  width: 3.2em;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+}
+.chips { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 200px; }
+.chip, .sort-btn, .reset-btn {
+  font: inherit;
+  font-size: 0.82rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  padding: 7px 12px;
+  cursor: pointer;
+  line-height: 1.2;
+}
+.chip[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: transparent;
+  font-weight: 600;
+}
+.filter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 4px;
+}
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.88rem;
+  color: var(--muted);
+  cursor: pointer;
+  user-select: none;
+}
+.toggle input { width: 16px; height: 16px; accent-color: var(--accent); }
+.reset-btn { color: var(--muted); }
+.sort-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 4px 2px 14px;
+}
+.sort-btn {
+  border-radius: 12px;
+  font-weight: 600;
+  padding: 8px 14px;
+  font-size: 0.92rem;
+}
+.sort-btn .arrow { color: var(--accent); margin: 0 4px; }
+.match-count { font-size: 0.88rem; color: var(--muted); }
+.month {
+  margin: 8px 0 22px;
+}
+.month-h {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0 2px;
+}
+.month-h h2 {
+  margin: 0;
+  font-size: 1.12rem;
+  letter-spacing: -0.02em;
+}
+.month-h .n { font-size: 0.88rem; color: var(--muted); font-weight: 600; }
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 16px 16px 14px;
+  margin-bottom: 12px;
+}
+.card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.card-date {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+}
+.badge {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 3px 9px;
+  letter-spacing: 0.02em;
+}
+.badge-hi { color: var(--hi); background: var(--hi-bg); }
+.badge-mid { color: var(--mid); background: var(--mid-bg); }
+.badge-lo { color: var(--lo); background: var(--lo-bg); }
+.archived {
+  font-size: 0.75rem;
+  color: var(--muted);
+  margin-left: 6px;
+}
+.card h3 {
+  margin: 0 0 8px;
+  font-size: 1.08rem;
+  letter-spacing: -0.02em;
+  line-height: 1.4;
+  font-weight: 700;
+}
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 10px;
+}
+.pill {
+  font-size: 0.75rem;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 3px 8px;
+}
+.summary {
+  margin: 0 0 12px;
+  font-size: 0.95rem;
+  color: var(--ink);
+  line-height: 1.65;
+}
+.source {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--accent);
+  text-decoration: none;
+}
+.source:hover { text-decoration: underline; }
+.empty {
+  text-align: center;
+  color: var(--muted);
+  padding: 28px 12px;
+  font-size: 0.95rem;
+}
+footer {
+  margin-top: 8px;
+  padding: 16px 4px 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+@media (min-width: 640px) {
+  h1 { font-size: 1.9rem; }
+  .hero-count { font-size: 2.6rem; }
+  .card h3 { font-size: 1.14rem; }
+}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div>
+        <p class="crumb"><a href="../">투자 메모</a> · 뉴스</p>
+        <h1>중요 뉴스 아카이브</h1>
+      </div>
+      <button type="button" class="icon-btn" id="theme-toggle" aria-label="화면 밝기 바꾸기">다크</button>
+    </div>
+    <div class="hero">
+      <div class="hero-count" id="total-count"></div>
+      <div class="hero-meta">
+        <div id="as-of"></div>
+        <div>요청 시 갱신</div>
+      </div>
+    </div>
+    <div class="filters">
+      <div class="filter-row">
+        <div class="filter-label">회사</div>
+        <div class="chips" id="company-chips"></div>
+      </div>
+      <div class="filter-row">
+        <div class="filter-label">산업</div>
+        <div class="chips" id="tag-chips"></div>
+      </div>
+      <div class="filter-row">
+        <div class="filter-label">종류</div>
+        <div class="chips" id="kind-chips"></div>
+      </div>
+      <div class="filter-row">
+        <div class="filter-label">중요도</div>
+        <div class="chips" id="imp-chips"></div>
+      </div>
+      <div class="filter-actions">
+        <label class="toggle"><input type="checkbox" id="include-archived"> 보관 포함</label>
+        <button type="button" class="reset-btn" id="reset">필터 지우기</button>
+      </div>
+    </div>
+    <div class="sort-bar">
+      <button type="button" class="sort-btn" id="sort-btn" aria-pressed="false"></button>
+      <div class="match-count" id="match-count"></div>
+    </div>
+    <div id="list"></div>
+    <footer>공개된 뉴스 요약만 모았습니다.</footer>
+  </div>
+<script>
+const AS_OF = "2026-11-30";
+const NEWS = [
+  {
+    "date": "2026-11-30",
+    "title": "시장, EU PHEV 탄소배출 규제강화 3년 유예 합의",
+    "companies": [
+      "시장 전체"
+    ],
+    "tags": [
+      "전기차"
+    ],
+    "kind": "규제·소송",
+    "importance": "중",
+    "summary": "EU가 플러그인하이브리드(PHEV)의 탄소배출 규제 강화를 3년 더 미루기로 합의했다고 기사는 전함(지면 목록 기준, 세부 내용 미확인). 유럽 완성차의 하이브리드 판매 여지가 커져 순수 전기차(테슬라 포함) 전환 속도에는 부담이 될 수 있는 산업 구조 변화.",
+    "source": "https://www.mk.co.kr/news/world/12221231",
+    "archived": false
+  },
+  {
+    "date": "2026-11-30",
+    "title": "시장, 거래소 상폐기준 완화·자본시장위 전권 부여",
+    "companies": [
+      "시장 전체"
+    ],
+    "tags": [],
+    "kind": "국내 경제",
+    "importance": "하",
+    "summary": "거래소가 시총 기준에 못 미쳐도 이익을 내면 상장폐지를 면제하는 쪽으로 퇴출기준을 완화하고(20면), 대통령은 자본시장위원회에 전권을 주겠다고 밝힘. 숫자 미검증.",
+    "source": "https://www.mk.co.kr/news/stock/12221116",
+    "archived": false
+  },
+  {
+    "date": "2026-11-30",
+    "title": "지면 하이라이트 (2026-11-30)",
+    "companies": [
+      "시장 전체"
+    ],
+    "tags": [],
+    "kind": "국내 경제",
+    "importance": "중",
+    "summary": "매일경제 11/30 지면 주요 기사(목록 기준, 숫자 미검증). ①(국내) 李 '정치적 운명 걸고 호남팹 조성'(1·3면). ②(국내) 증안펀드 확충·자본시장위 전권, 거래소 상폐기준 완화(2·20면). ③(국제) 中 데이터센터서 엔비디아 블랙웰 칩 발견, 젠슨 황 복귀 첫 시험대(8면). ④(국제) EU, PHEV 탄소배출 규제강화 3년 유예 합의(8면). ⑤(국내) 원화 스테이블코인 초읽기, 네카오·4대 은행 합종연횡(10면). ⑥(산업) GS 동해 AI 데이터센터 착공·삼성 휴머노이드 CES 공개 예정(12면). ⑦(기업) 삼성바이오 유증으로 펩타이드 CDMO 진출·한미약품 비만약 초도물량 완판(15면). ⑧(국내) 다크웹 한국 정보 거래 급증·간병인보험 실손형 전환(1·4·5면).",
+    "source": "https://www.mk.co.kr/today-paper/?date=20261130&section=A",
+    "archived": false
+  },
+  {
+    "date": "2026-11-30",
+    "title": "시장, 中 데이터센터서 엔비디아 블랙웰 발견·젠슨 황 복귀 첫 시험대",
+    "companies": [
+      "시장 전체"
+    ],
+    "tags": [
+      "AI·데이터센터",
+      "반도체"
+    ],
+    "kind": "규제·소송",
+    "importance": "중",
+    "summary": "수출 통제로 들어가기 어려운 엔비디아 블랙웰 칩이 중국 데이터센터에서 발견됐다고 기사는 전함(지면 목록 기준). 복귀한 젠슨 황 체제의 첫 시험대로, 미국의 대중 AI칩 규제 강화 여부가 AI 반도체·데이터센터 투자 전반(구글·TSMC 포함)의 변수가 될 수 있음.",
+    "source": "https://www.mk.co.kr/news/world/12221158",
+    "archived": false
+  },
+  {
+    "date": "2026-11-23",
+    "title": "시장, AI 거품론에 나스닥 5.3% 폭락·트럼프 해외 AI데이터센터 과세 경고",
+    "companies": [
+      "시장 전체",
+      "알파벳"
+    ],
+    "tags": [
+      "AI·데이터센터",
+      "반도체"
+    ],
+    "kind": "국제 경제",
+    "importance": "상",
+    "summary": "기사에 따르면 트럼프 대통령이 미국 기업의 해외 AI데이터센터 건설에 '엄청난 세금'을 경고하고 알리바바가 투자계획을 재검토하면서 AI 투자 위축 우려로 나스닥이 하루 5.3%, 美반도체지수가 10.7% 하락했다(미검증). 삼성·SK는 '장기계약 완판'이라고 밝혔다. 장기 관점에서는 AI 설비투자 사이클과 구글 등 빅테크의 해외 데이터센터 전략에 정책 리스크가 생겼는지 지켜볼 일이다.",
+    "source": "https://www.mk.co.kr/news/world/12215703",
+    "archived": false
+  },
+  {
+    "date": "2026-11-23",
+    "title": "시장, 정부 증안펀드 즉시가동 준비·불법 공매도 특별감시",
+    "companies": [
+      "시장 전체"
+    ],
+    "tags": [],
+    "kind": "국내 경제",
+    "importance": "중",
+    "summary": "미국발 AI 쇼크에 정부가 긴급 F4 회의를 열고 증시안정펀드 즉시가동 준비, 상장사 자사주 매입제한 완화, 불법 공매도 3개월 특별감시에 나섰다(가동 시 금융위기 이후 18년 만, 미검증). 실제 투입 시점은 시장 상황에 따라 결정한다. 국내 증시 변동성이 크다는 신호로, 국내 상장 ETF 평가에 참고할 만하다.",
+    "source": "https://www.mk.co.kr/news/stock/12215738",
+    "archived": false
+  },
+  {
+    "date": "2026-11-23",
+    "title": "지면 하이라이트 (2026-11-23)",
+    "companies": [],
+    "tags": [],
+    "kind": "국제 경제",
+    "importance": "중",
+    "summary": "매일경제 11/23 지면 주요 기사(숫자 미검증). ①(국제) AI 거품론에 나스닥 하루 5.3% 폭락·美반도체지수 10.7% 하락, 트럼프 해외 AI데이터센터 건설에 고율 과세 경고(1~3면). ②(국내) 정부 F4 회의, 증안펀드 즉시가동 준비·불법 공매도 3개월 특별감시(1·2면). ③(국내) 한은 출신 전문가 \"26일 기준금리 0.25%P 인상 유력\"(10면). ④(국제) EU, 구글·애플·메타 겨냥 매출 3% 디지털세 추진(8면). ⑤(산업) D램 내년 상승 전망에도 데이터센터 막히면 급랭 우려(3면). ⑥(산업) 中전기차 韓점유율 34%, 국내생산 세액공제 논의(12면). ⑦(기업) 이 대통령, SK·AWS 울산 AI데이터센터 방문(6면). ⑧(국제) FBI 등 美 핵심 전산망 침입 정황, AI발 보안 위협(8면).",
+    "source": "https://www.mk.co.kr/today-paper/?date=20261123&section=A",
+    "archived": false
+  },
+  {
+    "date": "2026-11-23",
+    "title": "시장, 한은 26일 기준금리 0.25%P 인상 전망",
+    "companies": [
+      "시장 전체"
+    ],
+    "tags": [],
+    "kind": "국내 경제",
+    "importance": "중",
+    "summary": "한은 출신 전문가들이 고물가를 이유로 26일 금통위에서 기준금리 0.25%P 인상(추가 긴축)이 유력하다고 전망했다(미검증). 경상흑자에 따른 유동성 관리 필요성, 한은 성장률 전망 상향 가능성도 언급됐다. 금리 인상은 국내 상장 ETF 평가와 원화 환율에 영향을 줄 수 있어 26일 결과를 확인할 필요가 있다.",
+    "source": "https://www.mk.co.kr/news/economy/12215695",
+    "archived": false
+  },
+  {
+    "date": "2026-11-23",
+    "title": "알파벳, EU 매출 3% 디지털세 추진 대상",
+    "companies": [
+      "알파벳"
+    ],
+    "tags": [],
+    "kind": "규제·소송",
+    "importance": "중",
+    "summary": "EU가 구글·애플·메타 등 미국 빅테크를 겨냥해 매출 3% 디지털세를 추진하며 26~27일 정상회의에서 논의한다고 기사는 전했다(미검증). 아직 논의 단계로 확정은 아니다. 장기 관점에서는 시행 여부와 세율·대상 매출 범위가 구글 유럽 수익성에 주는 영향을 지켜볼 일이다.",
+    "source": "https://www.mk.co.kr/news/world/12215662",
+    "archived": false
+  },
+  {
+    "date": "2026-11-16",
+    "title": "스페이스X, 테마섹·KIC 등 큰손 3분기 차익실현",
+    "companies": [
+      "스페이스X",
+      "SK하이닉스"
+    ],
+    "tags": [
+      "우주",
+      "반도체"
+    ],
+    "kind": "업계 동향",
+    "importance": "중",
+    "summary": "3분기 13F 보고서에서 KIC는 스페이스X 보유량의 47%(5700만달러어치), 테마섹은 22%(약 3억달러어치)를 팔았고 베일리기퍼드도 차익실현했다고 기사는 전함. 반면 샌디스크·SK하이닉스 ADR 등 메모리주는 저가 매수. 장기 관점에서는 상장 초기 투자자의 물량 정리여서 논리 변화보다는 수급 요인에 가깝다.",
+    "source": "https://www.mk.co.kr/news/stock/12209349",
+    "archived": false
+  },
+  {
+    "date": "2026-11-16",
+    "title": "지면 하이라이트 (2026-11-16)",
+    "companies": [],
+    "tags": [],
+    "kind": "국제 경제",
+    "importance": "중",
+    "summary": "매일경제 11/16 지면 주요 기사. ①(국제) 젠슨 황 퇴진에 엔비디아 5000억달러 AI금융 구상 흔들, 연준은 AI 부채를 금융 위험으로 지목(8면). ②(기업) 스페이스X 스타십 2단 본체 발사탑 회수 성공(1·15면). ③(국제) 13F에서 테마섹·KIC 등 스페이스X 차익실현, 메모리주 매수(21면). ④(산업) FAA 발사 규제 간소화·NASA 달 화물 사업으로 우주ETF 반등(21면). ⑤(국내) 코스피 3분의 1이 대주주 지분 과반·저PBR(20면). ⑥(산업) 미국 AI인프라주 규제 공포(18면). ⑦(국내) 세무사 시험 AI 부정행위 파문(1~3면). ⑧(국내) 한전 영업이익 70% 급감 사설(31면).",
+    "source": "https://www.mk.co.kr/today-paper/?date=20261116&section=A",
+    "archived": false
+  },
+  {
+    "date": "2026-11-16",
+    "title": "시장, 젠슨 황 퇴진에 엔비디아 AI금융 흔들·연준 AI 부채 경고",
+    "companies": [
+      "시장 전체"
+    ],
+    "tags": [
+      "AI·데이터센터",
+      "반도체"
+    ],
+    "kind": "거시경제",
+    "importance": "상",
+    "summary": "연준 금융안정 보고서(13일)에서 응답자 87%가 AI를 금융 안정 위협으로 꼽았고(5월 50%), 첨단 컴퓨팅 관련 차입 비율은 올해 약 31%로 커졌다고 기사는 전함. 젠슨 황 CEO 퇴진 후 엔비디아 주도 5000억달러 AI 금융 구상에서 참여 금융사 최소 1곳이 철회를 검토. AI 투자 사이클 전체(데이터센터·우주 AI 인프라 포함)의 자금 조달 위험을 보여주는 기사.",
+    "source": "https://www.mk.co.kr/news/world/12209396",
+    "archived": false
+  },
+  {
+    "date": "2026-11-16",
+    "title": "스페이스X, 스타십 2단 본체 발사탑 회수 첫 성공",
+    "companies": [
+      "스페이스X"
+    ],
+    "tags": [
+      "우주"
+    ],
+    "kind": "신제품·기술",
+    "importance": "상",
+    "summary": "14일(현지시간) 스타십 2단 선체가 궤도를 돌고 스타베이스 발사대 로봇팔에 안착해, 기사는 우주선 본체가 지상 발사장으로 돌아온 첫 사례라고 전했다(1단 부스터 회수는 실패). 업계는 2단 회수가 발사비 절감과 지구-우주 왕복 수송(우주 물류망)의 핵심이라 봄. 장기 관점에서는 내년 궤도상 연료 보급 시험과 하반기 NASA 아르테미스 3호 참여가 다음 이정표.",
+    "source": "https://www.mk.co.kr/news/it/12209365",
+    "archived": false
+  },
+  {
+    "date": "2026-11-16",
+    "title": "시장, 미 FAA 상업 발사 규제 간소화·NASA 달 화물 사업 발표",
+    "companies": [
+      "스페이스X",
+      "시장 전체"
+    ],
+    "tags": [
+      "우주"
+    ],
+    "kind": "규제·소송",
+    "importance": "중",
+    "summary": "FAA가 5일 상업 발사·재진입 규제를 간소화하는 규정안을 내고 2030년 연 1000회 발사(작년 217건)를 목표로 제시. NASA는 10년간 100억달러 규모 달 화물 운송 사업 입찰 자격 업체 8곳(스페이스X 포함)을 발표하고 스페이스X를 달 궤도 통신 배치 시연 사업자로 선정. 장기적으로 발사 빈도와 정부 수주 확대에 우호적인 정책 변화.",
+    "source": "https://www.mk.co.kr/news/stock/12209347",
+    "archived": false
+  },
+  {
+    "date": "2026-11-15",
+    "title": "테슬라-스페이스X 합병설, 합병 프리미엄 기대는 과하다는 반론",
+    "companies": [
+      "테슬라",
+      "스페이스X"
+    ],
+    "tags": [
+      "우주",
+      "전기차"
+    ],
+    "kind": "인수합병·지배구조",
+    "importance": "중",
+    "summary": "관련 기업: 테슬라, 스페이스X. X에서 합병 프리미엄으로 TSLA 600~700달러를 기대하는 글이 많지만, 계산해 보면 어렵다는 반론 글(좋아요 157, 노출 2.2만)이 이번 주 한국어 X에서 가장 반응이 컸다. 합병은 아직 보도와 협상 단계이고(이르면 12월 발표설) 확정이 아니다. 장기 관점에서는 합병 자체보다 조건과 주주 희석을 봐야 한다는 점이 핵심이다. 원문 계산은 미검증.",
+    "source": "https://x.com/StarLight_Tsla/status/2121071679069929872",
+    "archived": false
+  },
+  {
+    "date": "2026-11-15",
+    "title": "테슬라-스페이스X 합병, 테슬라 쪽도 프리미엄 인정받을 듯 (게시글)",
+    "companies": [
+      "테슬라",
+      "스페이스X"
+    ],
+    "tags": [
+      "우주",
+      "전기차"
+    ],
+    "kind": "인수합병·지배구조",
+    "importance": "상",
+    "summary": "관련 기업: 테슬라, 스페이스X. 핵심은 교환비율이고, 테슬라도 프리미엄을 어느 정도 인정받을 것이라는 관점. 우주, 위성통신, AI를 한 회사로 묶는 그림. 보도상 양사 이사회 특별위원회 구성(10/20 공시), 조건은 미확정, 이르면 12월 발표설(Bloomberg 11/12).",
+    "source": "https://techcrunch.com/2026/10/20/spacex-and-tesla-boards-form-special-committees-to-review-merger/",
+    "archived": false
+  },
+  {
+    "date": "2026-11-15",
+    "title": "스페이스X, 텍사스·애리조나에 약 740억 달러 AI 데이터센터 건설",
+    "companies": [
+      "스페이스X"
+    ],
+    "tags": [
+      "우주",
+      "AI·데이터센터"
+    ],
+    "kind": "업계 동향",
+    "importance": "중",
+    "summary": "관련 기업: 스페이스X. 스페이스X가 우주항공을 넘어 AI 인프라(초대형 AI 데이터센터)로 사업을 넓히고 있다는 글. 장기투자 관점에서 스타링크와 AI 데이터센터가 새 매출 축이 될 수 있는지 볼 만하다. 규모(약 740억 달러)는 해당 글의 주장이라 공시나 언론으로 확인이 필요하다.",
+    "source": "https://x.com/nick88886666/status/2121471362422481175",
+    "archived": false
+  }
+];
+
+const THEME_KEY = "invest-memo-theme";
+const meta = document.querySelector('meta[name="theme-color"]');
+function systemTheme() {
+  return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+function resolvedTheme() {
+  const saved = localStorage.getItem(THEME_KEY) || "system";
+  return saved === "system" ? systemTheme() : saved;
+}
+function applyTheme() {
+  const theme = resolvedTheme();
+  document.documentElement.setAttribute("data-theme", theme);
+  if (meta) meta.setAttribute("content", theme === "dark" ? "#12151a" : "#f6f3ee");
+  const btn = document.getElementById("theme-toggle");
+  if (btn) {
+    btn.textContent = theme === "dark" ? "라이트" : "다크";
+    btn.setAttribute("aria-label", theme === "dark" ? "밝은 화면으로 바꾸기" : "어두운 화면으로 바꾸기");
+  }
+}
+document.getElementById("theme-toggle").addEventListener("click", function () {
+  localStorage.setItem(THEME_KEY, resolvedTheme() === "dark" ? "light" : "dark");
+  applyTheme();
+});
+applyTheme();
+
+const state = {
+  sort: "desc",
+  companies: new Set(),
+  tags: new Set(),
+  kinds: new Set(),
+  imps: new Set(),
+  archived: false
+};
+
+function unique(key) {
+  const s = new Set();
+  NEWS.forEach(function (n) {
+    const v = n[key];
+    if (Array.isArray(v)) v.forEach(function (x) { if (x) s.add(x); });
+    else if (v) s.add(v);
+  });
+  return Array.from(s);
+}
+const COMPANIES = unique("companies");
+const TAGS = unique("tags");
+const KINDS = unique("kind");
+const IMPS = ["상", "중", "하"].filter(function (x) {
+  return NEWS.some(function (n) { return n.importance === x; });
+});
+
+function escapeHtml(s) {
+  return String(s)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+function hostLabel(url) {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch (e) {
+    return "원문";
+  }
+}
+function fmtDate(iso) {
+  const p = iso.split("-");
+  if (p.length < 3) return iso;
+  return Number(p[1]) + "월 " + Number(p[2]) + "일";
+}
+function monthKey(iso) {
+  return iso.slice(0, 7);
+}
+function monthLabel(key) {
+  const p = key.split("-");
+  return p[0] + "년 " + Number(p[1]) + "월";
+}
+function impClass(v) {
+  if (v === "상") return "badge-hi";
+  if (v === "중") return "badge-mid";
+  return "badge-lo";
+}
+
+function renderChips(el, items, set) {
+  el.innerHTML = items.map(function (item) {
+    const on = set.has(item);
+    return '<button type="button" class="chip" data-value="' + escapeHtml(item) + '" aria-pressed="' + on + '">' + escapeHtml(item) + "</button>";
+  }).join("");
+}
+
+function bindChips(el, set) {
+  el.addEventListener("click", function (e) {
+    const btn = e.target.closest(".chip");
+    if (!btn) return;
+    const v = btn.getAttribute("data-value");
+    if (set.has(v)) set.delete(v); else set.add(v);
+    render();
+  });
+}
+
+function filtered() {
+  return NEWS.filter(function (n) {
+    if (!state.archived && n.archived) return false;
+    if (state.companies.size && !n.companies.some(function (c) { return state.companies.has(c); })) return false;
+    if (state.tags.size && !n.tags.some(function (t) { return state.tags.has(t); })) return false;
+    if (state.kinds.size && !state.kinds.has(n.kind)) return false;
+    if (state.imps.size && !state.imps.has(n.importance)) return false;
+    return true;
+  }).slice().sort(function (a, b) {
+    if (a.date === b.date) return 0;
+    if (state.sort === "desc") return a.date < b.date ? 1 : -1;
+    return a.date < b.date ? -1 : 1;
+  });
+}
+
+function render() {
+  renderChips(document.getElementById("company-chips"), COMPANIES, state.companies);
+  renderChips(document.getElementById("tag-chips"), TAGS, state.tags);
+  renderChips(document.getElementById("kind-chips"), KINDS, state.kinds);
+  renderChips(document.getElementById("imp-chips"), IMPS, state.imps);
+
+  const rows = filtered();
+  const total = NEWS.length;
+  document.getElementById("total-count").innerHTML = total + "<span>건</span>";
+  document.getElementById("as-of").textContent = "2026년 11월 30일 기준";
+  document.getElementById("match-count").textContent = rows.length === total ? "" : rows.length + "건 표시";
+
+  const sortBtn = document.getElementById("sort-btn");
+  if (state.sort === "desc") {
+    sortBtn.innerHTML = '날짜 <span class="arrow">↓</span> 최신순';
+    sortBtn.setAttribute("aria-pressed", "false");
+    sortBtn.setAttribute("aria-label", "오래된순으로 바꾸기");
+  } else {
+    sortBtn.innerHTML = '날짜 <span class="arrow">↑</span> 오래된순';
+    sortBtn.setAttribute("aria-pressed", "true");
+    sortBtn.setAttribute("aria-label", "최신순으로 바꾸기");
+  }
+
+  const list = document.getElementById("list");
+  if (!rows.length) {
+    list.innerHTML = '<div class="empty">조건에 맞는 뉴스가 없습니다.</div>';
+    return;
+  }
+  const groups = [];
+  rows.forEach(function (n) {
+    const k = monthKey(n.date);
+    if (!groups.length || groups[groups.length - 1].key !== k) {
+      groups.push({ key: k, items: [n] });
+    } else {
+      groups[groups.length - 1].items.push(n);
+    }
+  });
+  list.innerHTML = groups.map(function (g) {
+    const cards = g.items.map(function (n) {
+      const pills = n.companies.concat(n.tags).concat(n.kind ? [n.kind] : []);
+      const pillHtml = pills.map(function (p) {
+        return '<span class="pill">' + escapeHtml(p) + "</span>";
+      }).join("");
+      const arch = n.archived ? '<span class="archived">보관</span>' : "";
+      const src = n.source
+        ? '<a class="source" href="' + escapeHtml(n.source) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(hostLabel(n.source)) + " 원문</a>"
+        : "";
+      return (
+        '<article class="card">' +
+          '<div class="card-top">' +
+            '<div class="card-date">' + escapeHtml(fmtDate(n.date)) + arch + "</div>" +
+            (n.importance ? '<span class="badge ' + impClass(n.importance) + '">중요도 ' + escapeHtml(n.importance) + "</span>" : "") +
+          "</div>" +
+          "<h3>" + escapeHtml(n.title) + "</h3>" +
+          (pillHtml ? '<div class="meta">' + pillHtml + "</div>" : "") +
+          (n.summary ? '<p class="summary">' + escapeHtml(n.summary) + "</p>" : "") +
+          src +
+        "</article>"
+      );
+    }).join("");
+    return (
+      '<section class="month">' +
+        '<div class="month-h"><h2>' + escapeHtml(monthLabel(g.key)) + "</h2><div class=\"n\">" + g.items.length + "건</div></div>" +
+        cards +
+      "</section>"
+    );
+  }).join("");
+}
+
+bindChips(document.getElementById("company-chips"), state.companies);
+bindChips(document.getElementById("tag-chips"), state.tags);
+bindChips(document.getElementById("kind-chips"), state.kinds);
+bindChips(document.getElementById("imp-chips"), state.imps);
+document.getElementById("sort-btn").addEventListener("click", function () {
+  state.sort = state.sort === "desc" ? "asc" : "desc";
+  render();
+});
+document.getElementById("include-archived").addEventListener("change", function (e) {
+  state.archived = e.target.checked;
+  render();
+});
+document.getElementById("reset").addEventListener("click", function () {
+  state.companies.clear();
+  state.tags.clear();
+  state.kinds.clear();
+  state.imps.clear();
+  state.archived = false;
+  document.getElementById("include-archived").checked = false;
+  render();
+});
+render();
+</script>
+</body>
+</html>
