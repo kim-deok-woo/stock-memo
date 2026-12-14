@@ -298,6 +298,9 @@ footer {
   font-size: 0.82rem;
 }
 
+.view-tabs { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.view-tabs button { min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); cursor: pointer; }
+.view-tabs button[aria-pressed="true"] { background: var(--ink); color: var(--card); border-color: var(--ink); font-weight: 700; }
 .date-nav {
   display: flex;
   flex-wrap: wrap;
@@ -411,7 +414,10 @@ footer {
     </div>
     <div class="date-nav">
       <nav class="trail" id="date-trail" aria-label="날짜 이동"></nav>
-      <button type="button" class="reset-btn" id="view-toggle">전체 보기</button>
+      <div class="view-tabs">
+        <button type="button" class="reset-btn" id="month-tab" aria-pressed="false">월별</button>
+        <button type="button" class="reset-btn" id="view-toggle">전체 보기</button>
+      </div>
     </div>
     <div id="list"></div>
     <footer>공개된 뉴스 요약만 모았습니다.</footer>
@@ -1409,6 +1415,7 @@ function monthKey(iso) {
   return iso.slice(0, 7);
 }
 function monthLabel(key) {
+  if (!key) return "날짜 미분류";
   const p = key.split("-");
   return p[0] + "년 " + Number(p[1]) + "월";
 }
@@ -1490,6 +1497,7 @@ function countGroups(rows, pick) {
 
 function hashFor() {
   if (state.view === "all") return "#/all";
+  if (state.view === "month") return "#/month";
   if (!state.year) return "#/";
   var h = "#/" + state.year;
   if (state.month) {
@@ -1503,6 +1511,13 @@ function applyHash() {
   var raw = (location.hash || "").replace(/^#/, "");
   if (raw.charAt(0) === "/") raw = raw.slice(1);
   var parts = raw.split("/").filter(Boolean);
+  if (parts[0] === "month") {
+    state.view = "month";
+    state.year = null;
+    state.month = null;
+    state.day = null;
+    return;
+  }
   if (parts[0] === "all") {
     state.view = "all";
     state.year = null;
@@ -1541,6 +1556,8 @@ function renderTrail() {
   items.push({ label: "전체", view: "browse", year: null, month: null, day: null, current: state.view === "browse" && !state.year });
   if (state.view === "all") {
     items.push({ label: "전체 보기", view: "all", year: null, month: null, day: null, current: true });
+  } else if (state.view === "month") {
+    items.push({ label: "월별", view: "month", year: null, month: null, day: null, current: true });
   } else {
     if (state.year) items.push({ label: state.year + "년", view: "browse", year: state.year, month: null, day: null, current: !state.month });
     if (state.month) items.push({ label: Number(state.month) + "월", view: "browse", year: state.year, month: state.month, day: null, current: !state.day });
@@ -1551,6 +1568,8 @@ function renderTrail() {
     var cur = it.current ? ' aria-current="page"' : "";
     return sep + '<button type="button" data-view="' + it.view + '" data-year="' + (it.year || "") + '" data-month="' + (it.month || "") + '" data-day="' + (it.day || "") + '"' + cur + ">" + escapeHtml(it.label) + "</button>";
   }).join("");
+  var monthTab = document.getElementById("month-tab");
+  if (monthTab) monthTab.setAttribute("aria-pressed", state.view === "month" ? "true" : "false");
   var toggle = document.getElementById("view-toggle");
   if (state.view === "all") {
     toggle.textContent = "날짜별로 보기";
@@ -1625,7 +1644,7 @@ function render() {
   const total = NEWS.length;
   document.getElementById("total-count").innerHTML = total + "<span>건</span>";
   document.getElementById("as-of").textContent = "2026년 11월 30일 기준";
-  const scopedAll = state.view === "all" && !state.year;
+  const scopedAll = (state.view === "all" || state.view === "month") && !state.year;
   document.getElementById("match-count").textContent = (rows.length === total && scopedAll) ? "" : rows.length + "건 표시";
 
   const sortBtn = document.getElementById("sort-btn");
@@ -1645,8 +1664,8 @@ function render() {
     return;
   }
 
-  if (state.view === "all") {
-    list.innerHTML = cardsGrouped(rows);
+  if (state.view === "all" || state.view === "month") {
+    list.innerHTML = rows.length ? cardsGrouped(rows) : '<div class="empty">조건에 맞는 뉴스가 없습니다.</div>';
     return;
   }
   if (!state.year) {
@@ -1695,6 +1714,10 @@ document.getElementById("date-trail").addEventListener("click", function (e) {
   const btn = e.target.closest("button");
   if (!btn || btn.getAttribute("aria-current") === "page") return;
   goDate(btn.getAttribute("data-view"), btn.getAttribute("data-year"), btn.getAttribute("data-month"), btn.getAttribute("data-day"), true);
+});
+document.getElementById("month-tab").addEventListener("click", function () {
+  if (state.view === "month") goDate("browse", null, null, null, true);
+  else goDate("month", null, null, null, true);
 });
 document.getElementById("view-toggle").addEventListener("click", function () {
   if (state.view === "all") goDate("browse", null, null, null, true);
