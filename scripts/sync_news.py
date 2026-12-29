@@ -36,7 +36,7 @@ HOLDING_PATTERNS = [
 # Patterns that must never appear in the embedded news JSON (checked before commit).
 FORBIDDEN = [
     ("Grok Bot", r"grok\s*-?\s*bot|그록\s*봇"),
-    ("봇 이름", r"소하|마균|승상|육손|장완|사마천|마량|관중|제갈량|강유|간옹|미축|황월영|진복|코난|마량"),
+    ("봇 이름", r"소하|마균|승상|육손|장완|사마천|마량|관중|제갈량|강유|간옹|미축|황월영|진복|코난|소교|미부인|채문희|상관완아|위징|포청천|순욱"),
     ("작성자", r"작성자"),
     ("Notion URL", r"notion\.(so|com|site)|notion\.site|app\.notion"),
     ("계좌", r"계좌"),
@@ -306,6 +306,14 @@ def main():
             return 1
 
     notion_items, dropped, skipped = transform(rows)
+    clean = []
+    for n in notion_items:
+        labels = sorted({label for label, _ in forbidden_hits(json.dumps(n, ensure_ascii=False))})
+        if labels:
+            log(f"  ! skipped ({', '.join(labels)}): {n['date']} {n['title']}")
+        else:
+            clean.append(n)
+    notion_items = clean
     merged, added = merge(existing, notion_items)
 
     log(f"Notion rows read: {len(rows)} | skipped archived: {skipped['archived']} | skipped empty date/title: {skipped['empty']}")
