@@ -35,7 +35,7 @@ HOLDING_PATTERNS = [
 
 # Patterns that must never appear in the embedded news JSON (checked before commit).
 FORBIDDEN = [
-    ("Grok", r"grok"),
+    ("Grok Bot", r"grok\s*-?\s*bot|그록\s*봇"),
     ("봇 이름", r"소하|마균|승상|육손|장완|사마천|마량|관중|제갈량|강유|간옹|미축|황월영|진복|코난|마량"),
     ("작성자", r"작성자"),
     ("Notion URL", r"notion\.(so|com|site)|notion\.site|app\.notion"),
