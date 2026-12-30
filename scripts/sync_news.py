@@ -284,8 +284,8 @@ def main():
 
     if args.check_only:
         hits = forbidden_hits(html)
-        for label, ctx in hits:
-            log(f"FORBIDDEN [{label}] …{ctx}…")
+        for label, _ in hits:
+            log(f"FORBIDDEN [{label}]")
         log(f"forbidden-word check: {len(hits)} hit(s)")
         return 1 if hits else 0
 
@@ -310,7 +310,7 @@ def main():
     for n in notion_items:
         labels = sorted({label for label, _ in forbidden_hits(json.dumps(n, ensure_ascii=False))})
         if labels:
-            log(f"  ! skipped ({', '.join(labels)}): {n['date']} {n['title']}")
+            log(f"  ! skipped ({', '.join(labels)}): {n['date']}")
         else:
             clean.append(n)
     notion_items = clean
@@ -320,13 +320,12 @@ def main():
     log(f"existing page items: {len(existing)} | added: {len(added)} | result: {len(merged)}")
     for n in added:
         log(f"  + {n['date']} {n['title']}")
-    for date, title, sent in dropped:
-        log(f"  - dropped sentence ({date} {title}): {sent}")
+    log(f"dropped sentences: {len(dropped)}")
 
     new_html = render(html, m, merged)
     hits = forbidden_hits(new_html)
-    for label, ctx in hits:
-        log(f"FORBIDDEN [{label}] …{ctx}…")
+    for label, _ in hits:
+        log(f"FORBIDDEN [{label}]")
     if hits:
         log("금지 단어가 있어 파일을 바꾸지 않았습니다.")
         return 1
