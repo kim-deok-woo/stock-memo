@@ -27,10 +27,7 @@
       meta.className = "meta";
       meta.textContent = [s.ticker, s.market, s.kind].filter(Boolean).join(" · ");
       left.append(h3, meta);
-      const tag = document.createElement("span");
-      tag.className = "tag " + s.type;
-      tag.textContent = s.type;
-      top.append(left, tag);
+      top.append(left);
       const note = document.createElement("p");
       note.className = "note";
       note.textContent = s.note;

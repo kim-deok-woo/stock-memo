@@ -1,6 +1,6 @@
 # 투자 메모
 
-관심 종목과 테마, 간단한 계산, 용어를 모아 둔 페이지입니다.
+종목과 테마, 간단한 계산, 용어를 모아 둔 페이지입니다.
 
 - 종목: https://kim-deok-woo.github.io/stock-memo/
 - 테마: https://kim-deok-woo.github.io/stock-memo/themes.html

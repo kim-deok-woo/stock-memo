@@ -6,24 +6,16 @@
   const saveCustom = (memos) => localStorage.setItem(KEY_CUSTOM, JSON.stringify(memos));
   const loadAttached = () => JSON.parse(localStorage.getItem(KEY_ATTACHED) || "{}");
   const saveAttached = (map) => localStorage.setItem(KEY_ATTACHED, JSON.stringify(map));
-  const state = { type: "all", kind: "all", q: "" };
+  const state = { kind: "all", q: "" };
 
   document.querySelector(".chips").addEventListener("click", (e) => {
     const btn = e.target.closest(".chip");
     if (!btn) return;
-    const filter = btn.dataset.filter;
     const value = btn.dataset.value;
-    if (filter === "type") {
-      state.type = value;
-      document.querySelectorAll('.chip[data-filter="type"]').forEach((el) => {
-        el.setAttribute("aria-pressed", String(el.dataset.value === value));
-      });
-    } else {
-      state.kind = state.kind === value ? "all" : value;
-      document.querySelectorAll('.chip[data-filter="kind"]').forEach((el) => {
-        el.setAttribute("aria-pressed", String(el.dataset.value === state.kind));
-      });
-    }
+    state.kind = state.kind === value ? "all" : value;
+    document.querySelectorAll(".chip").forEach((el) => {
+      el.setAttribute("aria-pressed", String(el.dataset.value === state.kind));
+    });
     renderBoards();
   });
 
@@ -33,7 +25,6 @@
   });
 
   function matches(stock) {
-    if (state.type !== "all" && stock.type !== state.type) return false;
     if (state.kind !== "all" && stock.kind !== state.kind) return false;
     if (!state.q) return true;
     return [stock.name, stock.ticker, stock.note, stock.market, stock.kind, stock.theme]
@@ -53,10 +44,7 @@
     meta.className = "meta";
     meta.textContent = [stock.ticker, stock.market, stock.kind, stock.theme].filter(Boolean).join(" · ");
     left.append(h3, meta);
-    const tag = document.createElement("span");
-    tag.className = "tag " + stock.type;
-    tag.textContent = stock.type;
-    top.append(left, tag);
+    top.append(left);
     const note = document.createElement("p");
     note.className = "note";
     note.textContent = stock.note;
@@ -107,9 +95,8 @@
     root.innerHTML = "";
     const filtered = STOCKS.filter(matches);
     const groups = [
-      { title: "보유 주식", items: filtered.filter((s) => s.type === "보유" && s.kind === "주식") },
-      { title: "보유 ETF", items: filtered.filter((s) => s.type === "보유" && s.kind === "ETF") },
-      { title: "후보·관심", items: filtered.filter((s) => s.type !== "보유") }
+      { title: "주식", items: filtered.filter((s) => s.kind === "주식") },
+      { title: "ETF", items: filtered.filter((s) => s.kind === "ETF") }
     ].filter((g) => g.items.length);
     if (!groups.length) {
       const empty = document.createElement("p");
