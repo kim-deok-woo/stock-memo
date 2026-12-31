@@ -4,7 +4,10 @@
 - Reads the Notion data source with the official API (secret NOTION_TOKEN).
 - Skips rows with '보관' checked and rows with an empty date or title.
 - Drops sentences that mention personal holdings / accounts.
-- Keeps every item already on the page (existing wording and redactions stay).
+- Keeps existing items unchanged, except filling empty 'summary' on existing
+  columns ('종류' == '칼럼') when the source is not fool.com (or subdomain).
+- Skips new columns whose summary is empty (originally or after filtering),
+  except fool.com (or subdomain) rows which are added with title/link only.
 - Appends only Notion rows that are not on the page yet.
 - Does nothing (exit 0) when NOTION_TOKEN is missing.
 
@@ -20,10 +23,24 @@ import re
 import sys
 import urllib.error
 import urllib.request
+from urllib.parse import urlparse
 
 DATA_SOURCE_ID = "4194f651-3b14-8103-bfbb-000b4de3250c"
 NOTION_VERSION = "2025-09-03"
 DEFAULT_PAGE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "news", "index.html")
+
+ALLOWED_FIELDS = (
+    "date",
+    "title",
+    "companies",
+    "tags",
+    "kind",
+    "importance",
+    "summary",
+    "source",
+    "archived",
+)
+ALLOWED_FIELD_SET = frozenset(ALLOWED_FIELDS)
 
 NEWS_RE = re.compile(r"const NEWS = (\[.*?\n\]);", re.S)
 
@@ -186,6 +203,40 @@ def notion_date(v):
     return m.group(1) if m else ""
 
 
+def is_fool_source(url):
+    s = (url or "").strip()
+    if not s:
+        return False
+    try:
+        parsed = urlparse(s)
+    except ValueError:
+        return False
+    if parsed.scheme.lower() not in ("http", "https"):
+        return False
+    host = (parsed.hostname or "").rstrip(".").lower()
+    return host == "fool.com" or host.endswith(".fool.com")
+
+
+def clean_summary_text(text, dropped=None):
+    buf = dropped if dropped is not None else []
+    cleaned = drop_holding_sentences(text or "", buf)
+    return clean_author_word(cleaned)
+
+
+def normalize_item(item):
+    return {
+        "date": item.get("date", ""),
+        "title": item.get("title", ""),
+        "companies": as_list(item.get("companies")),
+        "tags": as_list(item.get("tags")),
+        "kind": (item.get("kind") or "").strip(),
+        "importance": (item.get("importance") or "").strip(),
+        "summary": item.get("summary") or "",
+        "source": (item.get("source") or "").strip(),
+        "archived": bool(item.get("archived", False)),
+    }
+
+
 def transform(rows):
     items, dropped_all, skipped = [], [], {"archived": 0, "empty": 0}
     for r in rows:
@@ -198,13 +249,14 @@ def transform(rows):
             skipped["empty"] += 1
             continue
         dropped = []
-        summary = drop_holding_sentences(r.get("요약") or "", dropped)
-        title_clean = drop_holding_sentences(title, dropped)
-        summary = clean_author_word(summary)
-        title_clean = clean_author_word(title_clean)
         source = (r.get("출처 URL") or "").strip()
         if re.search(r"notion\.(so|com|site)", source, re.I):
             source = ""
+        title_clean = clean_author_word(drop_holding_sentences(title, dropped))
+        if is_fool_source(source):
+            summary = ""
+        else:
+            summary = clean_summary_text(r.get("요약") or "", dropped)
         for d in dropped:
             dropped_all.append((date, title, d))
         items.append({
@@ -226,19 +278,48 @@ def key(item):
 
 
 def merge(existing, notion_items):
-    """Keep all existing items as they are; add Notion rows not already present."""
-    have = {key(n) for n in existing}
+    """Keep existing items unchanged except filling empty column summaries; add new rows."""
+    result = [dict(e) for e in existing]
+    existing_idx = {}
+    for i, e in enumerate(result):
+        existing_idx.setdefault(key(e), i)
+    stats = {"filled": 0, "skipped_empty_column": 0}
     added = []
-    seen = set()
+    seen_new = set()
     for n in notion_items:
         k = key(n)
-        if k in have or k in seen:
+        if k in existing_idx:
+            cur = result[existing_idx[k]]
+            if is_fool_source(cur.get("source")) or is_fool_source(n.get("source")):
+                continue
+            if (cur.get("kind") or "").strip() != "칼럼":
+                continue
+            if (cur.get("summary") or "").strip():
+                continue
+            cleaned_summary = clean_summary_text(n.get("summary") or "")
+            if not cleaned_summary.strip():
+                continue
+            if forbidden_hits(cleaned_summary):
+                continue
+            cur["summary"] = cleaned_summary
+            stats["filled"] += 1
             continue
-        seen.add(k)
-        added.append(n)
+        if k in seen_new:
+            continue
+        item = normalize_item(n)
+        if is_fool_source(item["source"]):
+            item["summary"] = ""
+        else:
+            item["summary"] = clean_summary_text(item["summary"])
+            if item["kind"] == "칼럼" and not item["summary"].strip():
+                stats["skipped_empty_column"] += 1
+                continue
+        if forbidden_hits(json.dumps(item, ensure_ascii=False)):
+            continue
+        seen_new.add(k)
+        added.append(item)
     # newest date first; within one date keep Notion order, 지면 하이라이트 last
     added.sort(key=lambda n: (tuple(-int(x) for x in n["date"].split("-")), 1 if n["title"].startswith("지면 하이라이트") else 0))
-    result = list(existing)
     for n in added:
         pos = len(result)
         for i, e in enumerate(result):
@@ -253,7 +334,7 @@ def merge(existing, notion_items):
         if last_same is not None:
             pos = last_same + 1
         result.insert(pos, n)
-    return result, added
+    return result, added, stats
 
 
 def render(html, m, items):
@@ -272,13 +353,13 @@ def forbidden_hits(html):
     return hits
 
 
-def main():
+def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--page", default=DEFAULT_PAGE)
     ap.add_argument("--fixture", help="local JSON of Notion rows (connector/SQL shape) instead of the API")
     ap.add_argument("--check-only", action="store_true", help="only run the forbidden-word check")
     ap.add_argument("--dry-run", action="store_true")
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
 
     html, m, existing = load_page(args.page)
 
@@ -314,10 +395,17 @@ def main():
         else:
             clean.append(n)
     notion_items = clean
-    merged, added = merge(existing, notion_items)
+    merged, added, merge_stats = merge(existing, notion_items)
 
-    log(f"Notion rows read: {len(rows)} | skipped archived: {skipped['archived']} | skipped empty date/title: {skipped['empty']}")
-    log(f"existing page items: {len(existing)} | added: {len(added)} | result: {len(merged)}")
+    log(
+        f"Notion rows read: {len(rows)} | skipped archived: {skipped['archived']} "
+        f"| skipped empty date/title: {skipped['empty']} "
+        f"| skipped empty column: {merge_stats['skipped_empty_column']}"
+    )
+    log(
+        f"existing page items: {len(existing)} | added: {len(added)} "
+        f"| filled summaries: {merge_stats['filled']} | result: {len(merged)}"
+    )
     for n in added:
         log(f"  + {n['date']} {n['title']}")
     log(f"dropped sentences: {len(dropped)}")
