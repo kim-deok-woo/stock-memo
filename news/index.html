@@ -2491,7 +2491,11 @@ function render() {
   const rows = sortRows(chips.filter(inDateScope));
   const total = NEWS.length;
   document.getElementById("total-count").innerHTML = total + "<span>건</span>";
-  document.getElementById("as-of").textContent = "2026년 11월 30일 기준";
+  const latest = NEWS.reduce((m, r) => (r.date && r.date > m ? r.date : m), "");
+  const lp = latest.split("-");
+  document.getElementById("as-of").textContent = lp.length === 3
+    ? lp[0] + "년 " + Number(lp[1]) + "월 " + Number(lp[2]) + "일 기준"
+    : "";
   const scopedAll = (state.view === "all" || state.view === "month") && !state.year;
   document.getElementById("match-count").textContent = (rows.length === total && scopedAll) ? "" : rows.length + "건 표시";
 
